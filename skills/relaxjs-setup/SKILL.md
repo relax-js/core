@@ -1,6 +1,6 @@
 ---
 name: relaxjs-setup
-description: Starting and building a @relax.js/core application - the order of main.ts, i18n catalogue registration and locale loading, project structure, Vite and decorator configuration, and deployment. Use when creating a Relaxjs project, editing main.ts or index.html, adding translations, configuring the build, or when an injected service is undefined at startup, t() returns the key unchanged, or the app renders nothing on first load.
+description: Starting and building a @relax.js/core application - the order of main.ts, i18n catalogue registration and locale loading, project structure, Vite and decorator configuration, and deployment. Use when creating a Relaxjs project, editing main.ts or index.html, adding translations or using a component library's translations, configuring the build, or when an injected service is undefined at startup, t() returns the key unchanged, or the app renders nothing on first load.
 ---
 
 # Starting a Relaxjs app
@@ -61,6 +61,13 @@ both, and re-render on `localechange` if the user can switch locale.
 import path relative to the file it is written in, so a glob written inside Relaxjs could only
 ever see the library's own translations. Built-in namespaces you may need: `r-validation` for
 validation messages, `r-pipes` for the locale-aware pipes.
+
+Those built-ins, with `r-common`, are the only namespaces that register themselves. A namespace
+shipped by any other package, such as a component library's, is registered by the app with
+`registerNamespace()` before `loadNamespace()`; importing the package does not do it. Find the
+package's translation files and namespace name in its own docs instead of assuming they are wired
+up. `loadNamespace()` on an unregistered namespace only warns, so the mistake shows up as keys on
+screen.
 
 ## Build
 

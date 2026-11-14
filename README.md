@@ -42,10 +42,10 @@ Works in all browsers that support Web Components (Chrome, Firefox, Safari, Edge
 The rules an agent needs in order to write Relaxjs ship with the package. Install them into your project:
 
 ```bash
-npx @relax.js/core init-agents
+npx @relax.js/core init-agents <skills folder>
 ```
 
-That writes a skill per area into `.claude/skills/`: the core model, then templates, forms, routing, services, testing and setup. Each one carries what an agent gets wrong from habit and links into the documentation for the rest. Tools without skill support can be pointed straight at `node_modules/@relax.js/core/skills/relaxjs/SKILL.md`.
+Pass the folder your agent tool loads project skills from, such as `.claude/skills` or `.github/skills`. That writes a skill per area into it: the core model, then templates, forms, routing, services, testing and setup. Each one carries what an agent gets wrong from habit and links into the documentation for the rest. Tools without skill support can be pointed at `node_modules/@relax.js/core/skills/relaxjs/SKILL.md` from `AGENTS.md`.
 
 Agents cannot run your app, so they verify statically and through tests. `npx @relax.js/core check` resolves every expression in a typed `compileTemplate<T, F>` template against those types and reports mistakes as `tsc`-style lines. `@relax.js/core/testing` gives them `mount()`, `flush()` and `captureRelaxErrors()`, which turns a template typo into a failing assertion instead of a blank element, plus `fakeServer()` for the requests a component makes and `mountRouting()` to navigate to a page the way the app does and get the rendered component back.
 

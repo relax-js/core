@@ -1,14 +1,16 @@
 # Working in a Relaxjs project
 
 The rules an agent needs in order to write UI with `@relax.js/core` ship as skills. Install them
-into a project with:
+into a project by naming the folder your agent tool loads project skills from:
 
 ```
-npx @relax.js/core init-agents
+npx @relax.js/core init-agents <skills folder>
 ```
 
-That copies them into `.claude/skills/` and rewrites their documentation references to the path
-where this package is installed. Each copy is stamped with the package version it came from, so
+Each tool looks in its own place (`.claude/skills`, `.github/skills`, `.agents/skills`, ...), so
+the command does not guess; an agent running it passes the folder its own tool uses. The command
+copies the skills there and rewrites their documentation references to the path where this
+package is installed. Each copy is stamped with the package version it came from, so
 running the command again after an upgrade lists the copies that are behind. Existing files are
 left alone unless you pass `--force`.
 
@@ -32,8 +34,10 @@ npx @relax.js/core check
 after editing one. Findings come out as `file:line:col - error: ...` lines, the way `tsc` reports.
 See [Checking templates](html/checking.md).
 
-If your agent tool has no skill support, point its instruction file at
+If your agent tool has no skill support, point `AGENTS.md` at
 `node_modules/@relax.js/core/skills/relaxjs/SKILL.md` and let it follow the links from there.
+Keep that line in `AGENTS.md` rather than in a tool-specific file such as `CLAUDE.md`, so every
+tool reads the same instructions.
 
 The skills carry what an agent gets wrong from habit. The rest of `docs/` explains how things
 work. `skills/README.md` states where that border runs, which is worth reading before editing

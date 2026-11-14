@@ -18,7 +18,7 @@ function resolveDocsReference(project, docsDir) {
 
 /**
  * Version of the package a copied skill was taken from, or `null` when the file
- * carries no stamp. A skill in `.claude/skills` is a snapshot, and without the
+ * carries no stamp. A copied skill is a snapshot, and without the
  * stamp nothing can tell whether it still describes the installed library.
  */
 function readStamp(content) {
@@ -36,8 +36,23 @@ function stamp(content, version) {
     return marker + '\n' + content;
 }
 
+/**
+ * Copies the packaged skills into the folder the caller names. Each agent tool loads project
+ * skills from its own place (`.claude/skills`, `.github/skills`, `.agents/skills`, ...), so the
+ * agent running the command picks it rather than the package guessing.
+ *
+ * @example
+ * npx @relax.js/core init-agents .claude/skills
+ */
 function initAgents(args, options = {}) {
     const force = args.includes('--force');
+    const folder = args.find(arg => !arg.startsWith('--'));
+    if (!folder) {
+        throw new Error(
+            'Name the skills folder your agent tool loads project skills from, ' +
+                'e.g. npx @relax.js/core init-agents .claude/skills',
+        );
+    }
     const project = options.project ?? process.cwd();
     const packageRoot = options.packageRoot ?? path.join(__dirname, '..');
     const log = options.log ?? console.log;
@@ -52,7 +67,7 @@ function initAgents(args, options = {}) {
         fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'),
     ).version;
     const docsReference = resolveDocsReference(project, docsDir) + '/';
-    const targetRoot = path.join(project, '.claude', 'skills');
+    const targetRoot = path.resolve(project, folder);
     const written = [];
     const current = [];
     const behind = [];
@@ -79,7 +94,7 @@ function initAgents(args, options = {}) {
     }
 
     if (written.length) {
-        log(`Wrote ${written.length} skill(s) from @relax.js/core ${installedVersion} to .claude/skills:`);
+        log(`Wrote ${written.length} skill(s) from @relax.js/core ${installedVersion} to ${folder}:`);
         for (const name of written) log(`  ${name}`);
     } else {
         log('No skills written.');
@@ -194,7 +209,12 @@ if (require.main === module) {
     const [command, ...args] = process.argv.slice(2);
 
     if (command === 'init-agents') {
-        initAgents(args);
+        try {
+            initAgents(args);
+        } catch (error) {
+            console.log(error.message);
+            process.exitCode = 1;
+        }
     } else if (command === 'check') {
         check(args).then(code => {
             process.exitCode = code;
@@ -205,8 +225,9 @@ if (require.main === module) {
         });
     } else {
         console.log('Usage: npx @relax.js/core <command>');
-        console.log('  init-agents [--force]');
-        console.log('    Copies the Relaxjs agent skills into .claude/skills of this project.');
+        console.log('  init-agents <skills folder> [--force]');
+        console.log('    Copies the Relaxjs agent skills into the folder your agent tool loads');
+        console.log('    project skills from, such as .claude/skills or .github/skills.');
         console.log('    Run it again after upgrading to see which copies are behind.');
         console.log('  check [--project <tsconfig.json>]');
         console.log('    Checks every compileTemplate<T, F>(`...`) template against its types.');

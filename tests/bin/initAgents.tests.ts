@@ -17,6 +17,8 @@ function fakePackage(root: string, version: string) {
     );
 }
 
+const SKILLS = '.agents/skills';
+
 describe('init-agents', () => {
     let tmp: string;
     let project: string;
@@ -36,27 +38,27 @@ describe('init-agents', () => {
     });
 
     it('a_copied_skill_carries_the_version_of_the_package_it_came_from', () => {
-        initAgents([], { project, packageRoot, log: silent });
+        initAgents([SKILLS], { project, packageRoot, log: silent });
 
-        const copied = path.join(project, '.claude', 'skills', 'relaxjs', 'SKILL.md');
+        const copied = path.join(project, SKILLS, 'relaxjs', 'SKILL.md');
         expect(readStamp(fs.readFileSync(copied, 'utf8'))).toBe('1.7.0');
     });
 
     it('doc_references_are_rewritten_to_the_installed_package', () => {
-        initAgents([], { project, packageRoot, log: silent });
+        initAgents([SKILLS], { project, packageRoot, log: silent });
 
         const copied = fs.readFileSync(
-            path.join(project, '.claude', 'skills', 'relaxjs', 'SKILL.md'),
+            path.join(project, SKILLS, 'relaxjs', 'SKILL.md'),
             'utf8',
         );
         expect(copied).toContain('See node_modules/@relax.js/core/docs/GettingStarted.md');
     });
 
     it('a_skill_copied_from_an_older_package_is_reported_as_behind_after_an_upgrade', () => {
-        initAgents([], { project, packageRoot, log: silent });
+        initAgents([SKILLS], { project, packageRoot, log: silent });
         fakePackage(packageRoot, '1.8.0');
 
-        const result = initAgents([], { project, packageRoot, log: silent });
+        const result = initAgents([SKILLS], { project, packageRoot, log: silent });
 
         expect(result.written).toEqual([]);
         expect(result.behind).toEqual([{ name: 'relaxjs', version: '1.7.0' }]);
@@ -64,9 +66,9 @@ describe('init-agents', () => {
     });
 
     it('a_skill_that_matches_the_installed_version_is_left_alone_and_not_reported', () => {
-        initAgents([], { project, packageRoot, log: silent });
+        initAgents([SKILLS], { project, packageRoot, log: silent });
 
-        const result = initAgents([], { project, packageRoot, log: silent });
+        const result = initAgents([SKILLS], { project, packageRoot, log: silent });
 
         expect(result.written).toEqual([]);
         expect(result.behind).toEqual([]);
@@ -74,23 +76,41 @@ describe('init-agents', () => {
     });
 
     it('a_skill_without_a_stamp_is_reported_as_behind_because_its_origin_is_unknown', () => {
-        const target = path.join(project, '.claude', 'skills', 'relaxjs', 'SKILL.md');
+        const target = path.join(project, SKILLS, 'relaxjs', 'SKILL.md');
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, '---\nname: relaxjs\n---\nedited by hand\n');
 
-        const result = initAgents([], { project, packageRoot, log: silent });
+        const result = initAgents([SKILLS], { project, packageRoot, log: silent });
 
         expect(result.behind).toEqual([{ name: 'relaxjs', version: null }]);
     });
 
     it('force_replaces_a_skill_that_is_behind_and_brings_its_stamp_up_to_date', () => {
-        initAgents([], { project, packageRoot, log: silent });
+        initAgents([SKILLS], { project, packageRoot, log: silent });
         fakePackage(packageRoot, '1.8.0');
 
-        const result = initAgents(['--force'], { project, packageRoot, log: silent });
+        const result = initAgents([SKILLS, '--force'], { project, packageRoot, log: silent });
 
-        const copied = path.join(project, '.claude', 'skills', 'relaxjs', 'SKILL.md');
+        const copied = path.join(project, SKILLS, 'relaxjs', 'SKILL.md');
         expect(result.written).toEqual(['relaxjs']);
         expect(readStamp(fs.readFileSync(copied, 'utf8'))).toBe('1.8.0');
+    });
+
+    it('skills_are_written_to_the_folder_the_caller_names', () => {
+        initAgents(['tools/agent-skills'], { project, packageRoot, log: silent });
+
+        expect(fs.existsSync(path.join(project, 'tools', 'agent-skills', 'relaxjs', 'SKILL.md')))
+            .toBe(true);
+        expect(fs.existsSync(path.join(project, '.claude'))).toBe(false);
+    });
+
+    it('without_a_folder_nothing_is_written_because_only_the_agent_knows_where_its_tool_looks', () => {
+        expect(() => initAgents([], { project, packageRoot, log: silent })).toThrow(
+            /skills folder/,
+        );
+        expect(() => initAgents(['--force'], { project, packageRoot, log: silent })).toThrow(
+            /skills folder/,
+        );
+        expect(fs.readdirSync(project)).toEqual(['node_modules']);
     });
 });

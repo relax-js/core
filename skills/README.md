@@ -4,8 +4,10 @@ Skills for an agent writing UI in a project that depends on `@relax.js/core`. Th
 in the npm package and copied into a project with:
 
 ```
-npx @relax.js/core init-agents
+npx @relax.js/core init-agents <skills folder>
 ```
+
+The folder is the one the agent tool loads project skills from; the command has no default.
 
 The copy rewrites every `@relax.js/core/docs/...` reference to the real path of the installed
 docs folder, so a skill can always reach its detail page, and stamps each file with the package

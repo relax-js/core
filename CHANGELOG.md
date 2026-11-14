@@ -1,18 +1,20 @@
 # Changelog
 
-## 2.4.1
+## 2.5.0
 
 ### Breaking
 
 - `init-agents` takes the skills folder as a required argument instead of always writing to `.claude/skills`.
 
-### Fixed
-
-- 2.4.0 shipped the 2.3.1 `dist`, so `@relax.js/core/jsx` and the other 2.4.0 changes were missing; publishing now always rebuilds and verifies every `exports` path.
-
 ### Changed
 
 - Docs and the `relaxjs-setup` skill state that a namespace from another package is registered by the app before `loadNamespace()`.
+
+## 2.4.1
+
+### Fixed
+
+- 2.4.0 shipped the 2.3.1 `dist`, so `@relax.js/core/jsx` and the other 2.4.0 changes were missing; publishing now always rebuilds and verifies every `exports` path.
 
 ## 2.4.0 (2026-10-27)
 

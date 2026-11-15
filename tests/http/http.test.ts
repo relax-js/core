@@ -19,14 +19,15 @@ function createMockResponse(
 ): Response {
     const headers = new Headers();
     headers.set('content-type', contentType);
+    const text = typeof body === 'string' ? body : JSON.stringify(body);
 
     return {
         ok: status >= 200 && status < 300,
         status,
         statusText,
         headers,
-        json: async () => body,
-        text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+        json: async () => JSON.parse(text),
+        text: async () => text,
     } as Response;
 }
 
@@ -90,7 +91,7 @@ describe('http module', () => {
 
         it('should set default content type', async () => {
             configure({ contentType: 'text/plain' });
-            mockFetch.mockResolvedValue(createMockResponse('ok'));
+            mockFetch.mockResolvedValue(createMockResponse('ok', 200, 'OK', 'text/plain'));
 
             await get('/test');
 
@@ -261,6 +262,52 @@ describe('http module', () => {
             expect(response.success).toBe(true);
             expect(response.statusCode).toBe(204);
             expect(response.body).toBe(null);
+        });
+
+        it('html_response_body_is_returned_as_text', async () => {
+            const html = '<div class="card">Jane</div>';
+            mockFetch.mockResolvedValue(
+                createMockResponse(html, 200, 'OK', 'text/html; charset=utf-8')
+            );
+
+            const response = await get('/partials/user-card');
+
+            expect(response.body).toBe(html);
+            expect(response.as<string>()).toBe(html);
+        });
+
+        it('plain_text_response_body_is_returned_as_text', async () => {
+            mockFetch.mockResolvedValue(createMockResponse('pong', 200, 'OK', 'text/plain'));
+
+            const response = await get('/ping');
+
+            expect(response.as<string>()).toBe('pong');
+        });
+
+        it('json_suffix_content_types_are_parsed_as_json', async () => {
+            const problem = { title: 'Validation failed' };
+            mockFetch.mockResolvedValue(
+                createMockResponse(problem, 200, 'OK', 'application/problem+json')
+            );
+
+            const response = await get('/orders');
+
+            expect(response.body).toEqual(problem);
+        });
+
+        it('response_without_content_type_is_parsed_as_json', async () => {
+            mockFetch.mockResolvedValue({
+                ok: true,
+                status: 200,
+                statusText: 'OK',
+                headers: new Headers(),
+                json: async () => ({ id: 1 }),
+                text: async () => '{"id":1}',
+            } as Response);
+
+            const response = await get('/users/1');
+
+            expect(response.body).toEqual({ id: 1 });
         });
 
         it('should handle error response', async () => {

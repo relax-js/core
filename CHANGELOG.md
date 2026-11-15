@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1
+
+### Changed
+
+- The http client returns successful `text/html`, `text/plain` and other non-JSON responses as a string body instead of parsing them as JSON.
+
 ## 2.5.0
 
 ### Breaking

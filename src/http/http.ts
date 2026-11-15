@@ -98,7 +98,13 @@ export interface HttpResponse {
     /**
      * Body returned.
      *
-     * Body has been read and deserialized from json (if the request content type was 'application/json' which is the default).
+     * Parsed from JSON when the response content type contains `json` or is missing.
+     * A string for other content types such as `text/html` or `text/plain`, and for failed
+     * responses. `null` for 204 No Content.
+     *
+     * @example
+     * const response = await get('/partials/user-card');
+     * container.innerHTML = response.as<string>();
      */
     body: unknown;
 
@@ -255,7 +261,23 @@ export function reportUnauthorized(response: HttpResponse): void {
 }
 
 /**
+ * A missing content type counts as JSON, since most APIs this module talks to return JSON
+ * and some omit the header.
+ */
+function isJson(contentType: string | null): boolean {
+    if (!contentType) {
+        return true;
+    }
+
+    return contentType.toLowerCase().includes('json');
+}
+
+/**
  * Make an HTTP request.
+ *
+ * Successful bodies are parsed as JSON when the response content type contains `json`
+ * (`application/json`, `application/problem+json`) or is missing. Any other content type,
+ * such as `text/html` or `text/plain`, leaves the body as a string.
  *
  * @param url - URL to make the request against.
  * @param options - Request options.
@@ -305,16 +327,17 @@ export async function request(url: string, options?: RequestInit): Promise<HttpR
         return failure;
     }
 
+    const contentType = response.headers.get('content-type');
     let body: unknown | null = null;
     if (response.status !== 204) {
-        body = await response.json();
+        body = isJson(contentType) ? await response.json() : await response.text();
     }
 
     return {
         success: true,
         statusCode: response.status,
         statusReason: response.statusText,
-        contentType: response.headers.get('content-type'),
+        contentType: contentType,
         body: body,
         charset: response.headers.get('charset'),
         as<T>() {

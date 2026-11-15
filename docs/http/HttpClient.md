@@ -176,6 +176,23 @@ if (response.success) {
 }
 ```
 
+### HTML and Text Responses
+
+The response `content-type` decides how a successful body is read. When it contains `json`
+(`application/json`, `application/problem+json`) or the header is missing, the body is parsed
+as JSON. Any other content type, such as `text/html` or `text/plain`, gives you the body as a
+string:
+
+```typescript
+const response = await get('/partials/user-card');
+if (response.success) {
+    container.innerHTML = response.as<string>();
+}
+```
+
+A server that sends JSON labelled as `text/plain` therefore returns a string. Fix the header on
+the server, or call `JSON.parse(response.as<string>())`.
+
 ### 204 No Content
 
 Responses with status 204 return `null` as the body (no JSON parsing attempted).

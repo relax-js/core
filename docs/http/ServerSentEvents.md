@@ -165,7 +165,7 @@ const sse = new SSEClient('/api/verdict', {
 });
 ```
 
-`response.body` holds the **raw response text**, not parsed JSON, so your app parses it. That is the same rule the HTTP client follows for failed requests, see [HttpClient.md](HttpClient.md). Calling `response.as<T>()` on an error response throws, also as it does there.
+`response.body` holds the **raw response text**, not parsed JSON. The `error` is an `HttpError`, and for a 4xx response with a `json` content type its `body` is already parsed. That is the same rule the HTTP client follows for failed requests, see [HttpClient.md](HttpClient.md#error-handling). Calling `response.as<T>()` on an error response throws that `HttpError`, also as it does there.
 
 `SSEErrorEvent` extends `Event`, so an existing `onError` handler written for the `EventSource` transport keeps compiling and keeps working.
 

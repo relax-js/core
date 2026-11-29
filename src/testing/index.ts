@@ -348,7 +348,8 @@ export interface FakeServer {
     /**
      * Responds to `method` and `path` with `body` serialized as JSON. `path` is compared
      * without the query string and includes the configured base URL, since that is what a
-     * server sees. A function body is called with each request. Registering the same method
+     * server sees. A function body is called with each request. A 204, 205 or 304 is sent
+     * without a body, since `Response` refuses one. Registering the same method
      * and path again replaces the earlier response, so a test can override one set up in
      * `beforeEach`.
      */
@@ -423,8 +424,9 @@ export function fakeServer(): FakeServer {
 
         const responseBody = typeof match.body === 'function' ? match.body(request) : match.body;
         const ok = match.status >= 200 && match.status < 300;
+        const noContent = match.status === 204 || match.status === 205 || match.status === 304;
         const text =
-            responseBody === undefined
+            responseBody === undefined || noContent
                 ? null
                 : !ok && typeof responseBody === 'string'
                   ? responseBody

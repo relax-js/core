@@ -82,6 +82,8 @@ const validator = new FormValidator(form, {
 });
 ```
 
+With `useSummary`, the validator sets `noValidate` on the form. Without that, the browser checks `required`, `min`, `max` and the other constraints itself when the form is submitted, shows its own bubble and never fires `submit`, so the summary would never appear.
+
 The error summary is automatically created and prepended to the form with:
 - `role="alert"` for accessibility
 - `aria-live="assertive"` for screen readers

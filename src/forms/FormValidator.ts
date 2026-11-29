@@ -44,7 +44,10 @@ function getFieldName(element: HTMLElement): string | null {
 export interface ValidatorOptions {
     /** Validate on every input event, not just submit */
     autoValidate?: boolean;
-    /** Show errors in a summary element instead of browser tooltips */
+    /**
+     * Show errors in a summary element instead of browser tooltips. Sets `noValidate` on the
+     * form, because the browser otherwise blocks the submit event on a failed constraint.
+     */
     useSummary?: boolean;
     /** Custom validation function called before native validation */
     customChecks?: (form: HTMLFormElement) => void;
@@ -94,6 +97,10 @@ export class FormValidator {
     ) {
         if (!this.form) {
             throw new Error('Form must be specified.');
+        }
+
+        if (options?.useSummary) {
+            this.form.noValidate = true;
         }
 
         this.form.addEventListener('submit', async (event) => {

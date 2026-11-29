@@ -841,6 +841,20 @@ describe('SSEClient fetch transport', () => {
             expect(() => result.response.as()).toThrow();
         });
 
+        it('a_4xx_json_refusal_reports_an_HttpError_with_the_parsed_body', async () => {
+            const onError = vi.fn();
+            mockFetch.mockResolvedValue(
+                errorResponse('{"code":"already_running"}', 409, 'Conflict')
+            );
+
+            new SSEClient('/api/verdict', { method: 'POST', body: '{}', onError }).connect();
+            await flush();
+
+            const errorEvent = onError.mock.calls[0][1] as SSEErrorEvent;
+            expect((errorEvent.error as HttpError).body).toEqual({ code: 'already_running' });
+            expect(() => errorEvent.response!.as()).toThrow(HttpError);
+        });
+
         it('documented_testing_recipe_drives_a_real_readable_stream', async () => {
             const encoder = new TextEncoder();
             const body = new ReadableStream({

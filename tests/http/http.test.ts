@@ -31,6 +31,15 @@ function createMockResponse(
     } as Response;
 }
 
+function catchError(fn: () => unknown): unknown {
+    try {
+        fn();
+    } catch (error) {
+        return error;
+    }
+    throw new Error('Expected the call to throw.');
+}
+
 describe('http module', () => {
     let mockFetch: ReturnType<typeof vi.fn>;
     let mockLocalStorage: { [key: string]: string };
@@ -333,6 +342,65 @@ describe('http module', () => {
 
             expect(() => response.as()).toThrow('GET /test failed with status 500');
             expect(() => response.as()).toThrow('response.success');
+        });
+
+        it('as_on_a_failed_response_throws_an_HttpError_carrying_the_response', async () => {
+            mockFetch.mockResolvedValue(createMockResponse('Error', 500, 'Server Error'));
+
+            const response = await request('/test', { method: 'GET' });
+
+            const error = catchError(() => response.as());
+            expect(error).toBeInstanceOf(HttpError);
+            expect((error as HttpError).response).toBe(response);
+        });
+
+        it('http_error_body_is_parsed_json_for_a_4xx_json_response', async () => {
+            const conflict = { code: 'duplicate', field: 'email' };
+            mockFetch.mockResolvedValue(createMockResponse(conflict, 409, 'Conflict'));
+
+            const response = await post('/users', '{}');
+
+            const error = catchError(() => response.as()) as HttpError;
+            expect(error.body).toEqual(conflict);
+        });
+
+        it('http_error_body_is_parsed_for_problem_json_4xx_responses', async () => {
+            const problem = { title: 'Invalid', status: 400 };
+            mockFetch.mockResolvedValue(
+                createMockResponse(problem, 400, 'Bad Request', 'application/problem+json')
+            );
+
+            const response = await post('/users', '{}');
+
+            expect((catchError(() => response.as()) as HttpError).body).toEqual(problem);
+        });
+
+        it('http_error_body_stays_text_for_a_4xx_response_that_is_not_json', async () => {
+            mockFetch.mockResolvedValue(
+                createMockResponse('Already exists', 409, 'Conflict', 'text/plain')
+            );
+
+            const response = await post('/users', '{}');
+
+            expect((catchError(() => response.as()) as HttpError).body).toBe('Already exists');
+        });
+
+        it('http_error_body_falls_back_to_text_when_4xx_json_cannot_be_parsed', async () => {
+            mockFetch.mockResolvedValue(createMockResponse('{not json', 409, 'Conflict'));
+
+            const response = await post('/users', '{}');
+
+            const error = catchError(() => response.as());
+            expect(error).toBeInstanceOf(HttpError);
+            expect((error as HttpError).body).toBe('{not json');
+        });
+
+        it('http_error_body_stays_text_for_a_5xx_json_response', async () => {
+            mockFetch.mockResolvedValue(createMockResponse({ trace: 'x' }, 500, 'Server Error'));
+
+            const response = await get('/users');
+
+            expect((catchError(() => response.as()) as HttpError).body).toBe('{"trace":"x"}');
         });
 
         it('should not add Authorization header if already present', async () => {

@@ -353,6 +353,15 @@ describe('testing helpers', () => {
             expect(response.body).toBe('no such user');
         });
 
+        it('a_no_content_status_answers_without_a_body_even_when_one_was_given', async () => {
+            server.on('DELETE', '/api/users/9', null, 204);
+
+            const response = await del('/users/9');
+
+            expect(response.success).toBe(true);
+            expect(response.statusCode).toBe(204);
+        });
+
         it('an_unregistered_request_is_recorded_and_answered_with_what_is_registered', async () => {
             server.on('GET', '/api/users', []);
 

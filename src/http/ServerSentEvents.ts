@@ -466,7 +466,7 @@ export class SSEClient {
     }
 
     private async readErrorResponse(response: Response): Promise<HttpResponse> {
-        return {
+        const failure: HttpResponse = {
             statusCode: response.status,
             statusReason: response.statusText,
             success: false,
@@ -475,9 +475,10 @@ export class SSEClient {
             charset: response.headers.get('charset'),
 
             as() {
-                throw new Error('No response received');
+                throw new HttpError(failure);
             }
         };
+        return failure;
     }
 
     private reportFailure(

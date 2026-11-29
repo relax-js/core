@@ -87,6 +87,16 @@ describe('FormValidator', () => {
       expect(errorItems?.[0].textContent).toContain('Test Input');
     });
     
+    it('a_real_submit_of_an_invalid_form_shows_the_summary_instead_of_the_browser_bubble', () => {
+      const submitCallback = vi.fn();
+      new FormValidator(form, { useSummary: true, submitCallback });
+
+      form.requestSubmit();
+
+      expect(submitCallback).not.toHaveBeenCalled();
+      expect(form.querySelector('.error-summary li')?.textContent).toContain('Test Input');
+    });
+
     it('should use reportValidity if useSummary is false', () => {
       const reportValiditySpy = vi.spyOn(form, 'reportValidity');
       

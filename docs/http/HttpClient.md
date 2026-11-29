@@ -153,7 +153,7 @@ interface HttpResponse {
     contentType: string | null; // Response content type
     body: unknown;              // Parsed JSON body (success) or raw text (error)
     charset: string | null;     // Response charset
-    as<T>(): T;                 // Type-cast body (throws on error responses)
+    as<T>(): T;                 // Type-cast body (throws HttpError on error responses)
 }
 ```
 
@@ -258,19 +258,26 @@ See [Authentication with OpenID Connect](Authentication.md) for complete setups 
 
 ## Error Handling
 
+A non 2xx status does not make the request throw. You get an `HttpResponse` with
+`success: false`, and `response.body` holds the raw response text. Calling `response.as<T>()`
+on it throws an `HttpError`, so code that only handles the happy path still stops there.
+
+`HttpError` carries the `response` and a `body`. For a 4xx response whose content type contains
+`json` (`application/json`, `application/problem+json`), `body` is the parsed JSON. For any other
+failure, and when that JSON cannot be parsed, it is the raw text, the same as `response.body`. A network failure rejects the request
+with the error from `fetch` instead.
+
 ```typescript
-import { get, HttpError } from '@relax.js/core/http';
+import { post, HttpError } from '@relax.js/core/http';
 
 try {
-    const response = await get('/users/999');
-
-    if (!response.success) {
-        throw new HttpError(response);
-    }
-
+    const response = await post('/users', JSON.stringify(user));
     return response.as<User>();
 } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof HttpError && error.response.statusCode === 409) {
+        const conflict = error.body as { field: string };
+        showConflict(conflict.field);
+    } else if (error instanceof HttpError) {
         console.error(`HTTP ${error.response.statusCode}: ${error.message}`);
     } else {
         console.error('Network error:', error);

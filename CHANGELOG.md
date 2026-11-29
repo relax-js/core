@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.6.0
+
+### Added
+
+- `HttpError.body`: the parsed JSON for a 4xx response with a `json` content type, the raw text otherwise or when parsing fails.
+- `HttpError` takes an optional message as its second constructor argument.
+
+### Changed
+
+- `response.as()` on a failed http or SSE response throws `HttpError` instead of a plain `Error`.
+
+### Fixed
+
+- `FormValidator` with `useSummary: true` sets `noValidate` on the form, so a failed `required`, `min` or `max` shows in the summary instead of the browser's bubble.
+- `fakeServer().on()` with a 204, 205 or 304 status answers without a body instead of throwing from the `Response` constructor.
+
 ## 2.5.1
 
 ### Changed

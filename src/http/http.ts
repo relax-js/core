@@ -120,17 +120,58 @@ export interface HttpResponse {
 }
 
 /**
- * Error thrown when a request fails.
+ * Error for a request the server answered with a non 2xx status. Thrown by `response.as()` on a
+ * failed response.
+ *
+ * @example
+ * try {
+ *     const user = (await post('/users', JSON.stringify(user))).as<User>();
+ * } catch (error) {
+ *     if (error instanceof HttpError && error.response.statusCode === 409) {
+ *         const conflict = error.body as ConflictDetails;
+ *     }
+ * }
  */
 export class HttpError extends Error {
     message: string;
     response: HttpResponse;
 
-    constructor(response: HttpResponse) {
-        super(response.statusReason);
-        this.message = response.statusReason;
+    /**
+     * What the server sent. Parsed JSON for a 4xx response whose content type contains `json`,
+     * such as `application/problem+json`. The raw response text otherwise, including when that
+     * JSON cannot be parsed.
+     */
+    body: unknown;
+
+    constructor(response: HttpResponse, message = response.statusReason) {
+        super(message);
+        this.message = message;
         this.response = response;
+        this.body = isJsonClientError(response)
+            ? parseOrText(response.body as string)
+            : response.body;
     }
+}
+
+/**
+ * A server that labels a broken body as JSON should still surface as an `HttpError`, not as a
+ * `SyntaxError` that hides the status, so the raw text is kept when parsing fails.
+ */
+function parseOrText(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
+}
+
+function isJsonClientError(response: HttpResponse): boolean {
+    return (
+        response.statusCode >= 400 &&
+        response.statusCode < 500 &&
+        typeof response.body === 'string' &&
+        response.contentType?.toLowerCase().includes('json') === true
+    );
 }
 
 /**
@@ -316,7 +357,8 @@ export async function request(url: string, options?: RequestInit): Promise<HttpR
             charset: response.headers.get('charset'),
 
             as() {
-                throw new Error(
+                throw new HttpError(
+                    failure,
                     `${options?.method ?? 'GET'} ${resolveUrl(url)} failed with status ${response.status}, ` +
                         'so there is no data to read. Check response.success before calling as(), ' +
                         'and read response.body for what the server said.'
